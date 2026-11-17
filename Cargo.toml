@@ -25,7 +25,11 @@ aws-sigv4 = ["praxis-ai-filters/aws-sigv4-filter"]
 # The praxis `policy` filter (the Praxis Policy Engine). Its runtime and its
 # JWT, OAuth and Valkey plugins carry pure-Rust cryptography (aws-lc-rs, sha2,
 # hmac), so the FIPS build leaves it out.
-policy-engine = ["praxis-ai-filters/policy-engine"]
+# policy-engine plus the experimental in-process Limitador rate limiter
+# (ppe/experimental-ratelimit), which praxis-ai's policy-engine feature
+# deliberately leaves out. POC: the MaaS validation flow's 429 step needs
+# ratelimit/limitador.
+policy-engine = ["praxis-ai-filters/policy-engine", "praxis-filter/policy-experimental-ratelimit"]
 # The OpenAI Responses filters.
 responses = ["praxis-ai-filters/openai-responses"]
 # The response store the Responses filters keep state in (previous_response_id
@@ -338,11 +342,14 @@ private_doc_tests = "allow"
 [profile.dev.package."*"]
 opt-level = 2
 
+# panic = "unwind" (POC deviation from upstream's "abort"): the PPE
+# ratelimit/limitador plugin refuses to load under panic=abort because
+# Limitador panics on condition evaluation errors and PPE catches them.
 [profile.release]
 lto = true
 codegen-units = 1
 strip = true
-panic = "abort"
+panic = "unwind"
 overflow-checks = true
 
 [profile.profiling]
