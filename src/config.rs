@@ -291,7 +291,9 @@ pub fn build_pipeline(config: &ExtProcConfig, registry: &FilterRegistry) -> Resu
 
     let mut entries = flatten_chains(&config.filter_chains);
 
-    let mut pipeline = FilterPipeline::build_with_chains(&mut entries, registry, &chains, &config.insecure_options)
+    // praxis-filter 0.8.0 added a cluster table argument; the ext_proc server
+    // owns no clusters (Envoy owns networking), so the table is empty.
+    let mut pipeline = FilterPipeline::build_with_chains(&mut entries, registry, &chains, &config.insecure_options, &[])
         .map_err(|e| ExtProcError::Pipeline(e.to_string()))?;
 
     pipeline.set_allow_private_upstreams(config.insecure_options.allow_private_upstreams);
