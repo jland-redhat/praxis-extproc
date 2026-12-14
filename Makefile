@@ -121,6 +121,20 @@ container-release: | require-container-engine
 
 images: container-release
 
+# PPE POC image: the non-FIPS build that carries the policy filter and the
+# experimental in-process Limitador rate limiter. The Containerfile defaults
+# to the FIPS feature set, which excludes policy-engine by design.
+PPE_FEATURES ?= policy-engine,aws-sigv4,responses-full
+PPE_IMAGE ?= quay.io/maas/praxis-extproc:ppe
+
+ppe-image: | require-container-engine
+	$(CONTAINER_ENGINE) build \
+		--build-arg CARGO_PROFILE=release \
+		--build-arg CARGO_FEATURES=$(PPE_FEATURES) \
+		-t $(PPE_IMAGE) \
+		-f Containerfile \
+		.
+
 # ---------------------------------------------------------------------------
 # FIPS
 # ---------------------------------------------------------------------------
