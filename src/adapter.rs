@@ -14,7 +14,8 @@ use std::{collections::HashMap, net::IpAddr, time::Instant};
 
 use http::{HeaderMap, Method, StatusCode, Uri};
 use praxis_filter::{
-    BodyMode, FilterPipeline, HttpFilterContext, Request, RequestExtensions, Response, SubRequestResponseMode,
+    BodyMode, FilterMetadata, FilterPipeline, HttpFilterContext, Request, RequestExtensions, Response,
+    SubRequestResponseMode,
 };
 use praxis_proto::envoy::service::{
     common::v3::{HeaderValue, HeaderValueOption, HttpStatus, header_value_option::HeaderAppendAction},
@@ -134,6 +135,8 @@ pub fn build_filter_context<'a>(
         body_done_indices: Vec::new(),
         branch_iterations: HashMap::new(),
         client_addr,
+        client_socket_addr: None,
+        local_socket_addr: None,
         cluster: None,
         current_filter_id: None,
         downstream_tls: false,
@@ -145,7 +148,8 @@ pub fn build_filter_context<'a>(
         extra_request_headers: Vec::new(),
         request_headers_to_remove: Vec::new(),
         request_headers_to_set: Vec::new(),
-        filter_metadata: HashMap::new(),
+        request_header_mutations: Vec::new(),
+        filter_metadata: FilterMetadata::default(),
         // Envoy owns the upstream call, so gRPC completion is never observed
         // here, and ExtProc has no pre-read passes to carry mutations between.
         grpc_completion: None,
@@ -165,6 +169,7 @@ pub fn build_filter_context<'a>(
         request_start: Instant::now(),
         response_body_bytes: 0,
         response_body_mode: BodyMode::Stream,
+        response_delivery_complete: None,
         response_header: None,
         response_headers_modified: false,
         // Flipped by the server for response-phase contexts: a response
@@ -175,8 +180,8 @@ pub fn build_filter_context<'a>(
         retry_policy: None,
         route_retry_policy: None,
         hedge_policy: None,
-        cluster_retry_state: None,
-        cluster_retry_state_released: false,
+        cluster_admission: None,
+        endpoint_lease: None,
         endpoint_reselector: None,
         pinned_endpoint_address: None,
         selected_endpoint_index: None,

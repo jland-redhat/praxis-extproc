@@ -2646,16 +2646,14 @@ mod tests {
         assert_eq!(
             carried
                 .filter_metadata
-                .get(CarryProbe::OBSERVED_STATE_KEY)
-                .map(String::as_str),
-            Some(PROBE_VALUE.to_string().as_str()),
+                .get(CarryProbe::OBSERVED_STATE_KEY),
+            Some(PROBE_VALUE),
             "response side must observe request-side filter_state carried across the phase boundary"
         );
         assert_eq!(
             carried
                 .filter_metadata
-                .get(CarryProbe::OBSERVED_META_KEY)
-                .map(String::as_str),
+                .get(CarryProbe::OBSERVED_META_KEY),
             Some("1"),
             "response side must observe request-side filter_metadata carried across the phase boundary"
         );
@@ -2760,7 +2758,8 @@ mod tests {
             .as_mut()
             .unwrap()
             .filter_metadata
-            .insert("probe".to_owned(), "kept".to_owned());
+            .insert("probe", "kept")
+            .unwrap();
 
         // response is None: the guard must return before hydrate drains carried state.
         run_response_header_filters_early(&pipeline, &mut state, MutationDelivery::DeferWithResponse)
@@ -2773,8 +2772,7 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .filter_metadata
-                .get("probe")
-                .map(String::as_str),
+                .get("probe"),
             Some("kept"),
             "response-None early return must not drain carried state"
         );
@@ -2793,7 +2791,8 @@ mod tests {
             .as_mut()
             .unwrap()
             .filter_metadata
-            .insert("probe".to_owned(), "kept".to_owned());
+            .insert("probe", "kept")
+            .unwrap();
 
         let chunk = HttpBody {
             body: b"resp".to_vec(),
@@ -2811,8 +2810,7 @@ mod tests {
                 .as_ref()
                 .unwrap()
                 .filter_metadata
-                .get("probe")
-                .map(String::as_str),
+                .get("probe"),
             Some("kept"),
             "the early error must not drain carried state"
         );
@@ -2839,7 +2837,8 @@ mod tests {
         hydrated.executed_filter_indices = vec![true, false, true];
         hydrated
             .filter_metadata
-            .insert("carry.meta".to_owned(), "kept".to_owned());
+            .insert("carry.meta", "kept")
+            .unwrap();
         hydrated.filter_state.insert(7, Box::new(Probe(PROBE_VALUE)));
         hydrated.response_body_mode = praxis_filter::BodyMode::StreamBuffer { max_bytes: Some(1234) };
         hydrated.request_body_bytes = 101;
@@ -2872,7 +2871,7 @@ mod tests {
         assert_eq!(cluster.as_deref(), Some("selected-cluster"));
         assert_eq!(branch_iterations.get("branch-a"), Some(&3));
         assert_eq!(executed_filter_indices, &vec![true, false, true]);
-        assert_eq!(filter_metadata.get("carry.meta").map(String::as_str), Some("kept"));
+        assert_eq!(filter_metadata.get("carry.meta"), Some("kept"));
         assert!(filter_state.contains_key(&7));
         assert_eq!(*request_body_bytes, 101);
         assert_eq!(*response_body_bytes, 202);
@@ -2955,7 +2954,8 @@ mod tests {
         slot.as_mut()
             .unwrap()
             .filter_metadata
-            .insert("kept".to_owned(), "yes".to_owned());
+            .insert("kept", "yes")
+            .unwrap();
 
         let result = hydrated.dehydrate(&mut slot);
         assert!(
@@ -2963,7 +2963,7 @@ mod tests {
             "dehydrate into an occupied slot must report an internal error"
         );
         assert_eq!(
-            slot.as_ref().unwrap().filter_metadata.get("kept").map(String::as_str),
+            slot.as_ref().unwrap().filter_metadata.get("kept"),
             Some("yes"),
             "a rejected dehydrate must not overwrite the parked context"
         );

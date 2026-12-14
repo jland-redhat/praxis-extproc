@@ -17,7 +17,7 @@
 
 use std::{collections::HashMap, pin::Pin, sync::Arc, time::Instant};
 
-use praxis_filter::{FilterPipeline, HttpFilterContext, Request, Response};
+use praxis_filter::{FilterMetadata, FilterPipeline, HttpFilterContext, Request, Response};
 use praxis_proto::envoy::service::ext_proc::v3::{
     ProcessingRequest, ProcessingResponse, ProtocolConfiguration,
     external_processor_server::{ExternalProcessor, ExternalProcessorServer},
@@ -500,7 +500,7 @@ pub(super) struct CarriedContext {
     pub(super) executed_filter_indices: Vec<bool>,
 
     /// Flat string metadata.
-    pub(super) filter_metadata: HashMap<String, String>,
+    pub(super) filter_metadata: FilterMetadata,
 
     /// Typed per-filter state.
     pub(super) filter_state: HashMap<usize, Box<dyn std::any::Any + Send + Sync>>,

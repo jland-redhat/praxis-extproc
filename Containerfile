@@ -68,7 +68,7 @@ ENV OPENSSL_NO_VENDOR=1 \
 # leaves no symbol. Not a Red Hat package: installed from crates.io at a pinned
 # version (Rust Secure Code Working Group; see docs/fips.md).
 ARG CARGO_AUDITABLE_VERSION=0.7.6
-RUN --mount=type=cache,id=praxis-extproc-registry,target=/cargo/registry \
+RUN --mount=type=cache,id=praxis-extproc-registry-v2,target=/cargo/registry \
     cargo install cargo-auditable --version "${CARGO_AUDITABLE_VERSION}" --locked
 
 WORKDIR /src
@@ -107,8 +107,8 @@ ARG CARGO_ARGS
 #
 # The release profile strips the binary itself (Cargo.toml); the debug build
 # carries no manifest, it is the edit-compile loop.
-RUN --mount=type=cache,id=praxis-extproc-registry,target=/cargo/registry \
-    --mount=type=cache,id=praxis-extproc-target,target=/src/target \
+RUN --mount=type=cache,id=praxis-extproc-registry-v2,target=/cargo/registry \
+    --mount=type=cache,id=praxis-extproc-target-v2,target=/src/target \
     set -eu; \
     case "${CARGO_PROFILE}" in \
       release) \
@@ -143,8 +143,8 @@ FROM builder AS report
 ARG CARGO_FEATURES
 ARG CARGO_ARGS
 
-RUN --mount=type=cache,id=praxis-extproc-registry,target=/cargo/registry \
-    --mount=type=cache,id=praxis-extproc-target,target=/src/target \
+RUN --mount=type=cache,id=praxis-extproc-registry-v2,target=/cargo/registry \
+    --mount=type=cache,id=praxis-extproc-target-v2,target=/src/target \
     { mkdir -p /fips; \
       cargo run --quiet --locked -p xtask ${CARGO_ARGS} -- \
         fips report /out/praxis-extproc --features "${CARGO_FEATURES}" --offline --out /fips/report.txt; \
